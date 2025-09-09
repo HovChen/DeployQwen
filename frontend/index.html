@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Qwen Chat</title>
+
+  <link rel="icon" href="https://unpkg.com/@lobehub/icons-static-svg@latest/icons/qwen.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg1: 255, 99, 132; --bg2: 99, 102, 241; --glass: 255,255,255;
+      --text: 245,246,248; --muted: 200,203,207;
+      --primary: 99,102,241; --accent: 56,189,248; --danger: 239,68,68;
+      --panel: rgba(var(--glass), .06); --panel-border: rgba(255,255,255,.08);
+      --panel-grad-top: rgba(255,255,255,.05); --panel-grad-btm: transparent;
+      --bubble-bot: rgba(2,6,23,.6); --bubble-bot-border: rgba(255,255,255,.06);
+      --bubble-user-grad-a: rgba(16,185,129,.25); --bubble-user-grad-b: rgba(5,150,105,.18);
+      --textarea-bg: rgba(2,6,23,.6); --textarea-border: rgba(255,255,255,.1);
+      --small-bg: rgba(2,6,23,.4); --small-border: rgba(255,255,255,.12);
+      --link: #9cc0ff; --hint: rgba(var(--muted), .9);
+      --shadow-1: rgba(0,0,0,.35); --shadow-2: rgba(2,6,23,.35); --shadow-user: rgba(16,185,129,.15);
+      --brand-shadow: rgba(99,102,241,.4); --btn-shadow: rgba(99,102,241,.35);
+      --toast-bg: rgba(239,68,68,.92); --card-backdrop: blur(14px) saturate(140%);
+    }
+    html[data-theme="light"] {
+      --text: 17,24,39; --muted: 71,85,105;
+      --panel: rgba(255,255,255,.82); --panel-border: rgba(15,23,42,.06);
+      --panel-grad-top: rgba(255,255,255,.75); --panel-grad-btm: rgba(255,255,255,0);
+      --bubble-bot: #ffffff; --bubble-bot-border: #e5e7eb;
+      --bubble-user-grad-a: rgba(16,185,129,.16); --bubble-user-grad-b: rgba(5,150,105,.10);
+      --textarea-bg: #ffffff; --textarea-border: #e5e7eb;
+      --small-bg: #ffffff; --small-border: #e5e7eb;
+      --link: #3b82f6; --hint: rgba(71,85,105, .95);
+      --shadow-1: rgba(15,23,42,.12); --shadow-2: rgba(15,23,42,.10); --shadow-user: rgba(16,185,129,.12);
+      --brand-shadow: rgba(99,102,241,.25); --btn-shadow: rgba(99,102,241,.25);
+      --toast-bg: rgba(220,38,38,.95); --card-backdrop: blur(10px) saturate(140%);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      min-height: 100vh; color: rgb(var(--text));
+      background:
+        radial-gradient(1200px 800px at 10% 0%, rgba(var(--bg1), .25), transparent 60%),
+        radial-gradient(1200px 800px at 100% 0%, rgba(var(--bg2), .25), transparent 60%),
+        linear-gradient(180deg, #0b1220 0%, #0a0f1a 100%);
+      display: grid; place-items: center; padding: 24px;
+      transition: background .3s ease-in-out;
+    }
+    html[data-theme="light"] body {
+      background:
+        radial-gradient(1200px 800px at 0% -20%, rgba(255, 200, 221, .45), transparent 60%),
+        radial-gradient(1200px 800px at 110% -10%, rgba(186, 230, 253, .45), transparent 60%),
+        linear-gradient(180deg, #f7fafc 0%, #eef2ff 100%);
+    }
+
+    .app {
+      width: min(960px, 92vw); height: min(88vh, 880px);
+      backdrop-filter: var(--card-backdrop);
+      background: var(--panel); border: 1px solid var(--panel-border);
+      border-radius: 20px; box-shadow: 0 25px 50px -12px var(--shadow-1);
+      display: grid; grid-template-rows: auto 1fr auto; overflow: hidden;
+      transform: scale(0.98); opacity: 0; animation: fadeInScale .4s .1s ease-out forwards;
+    }
+    @keyframes fadeInScale { to { transform: scale(1); opacity: 1; } }
+
+    .nav {
+      display:flex; align-items:center; gap:12px; padding:16px 18px;
+      border-bottom: 1px solid var(--panel-border);
+      background: linear-gradient(180deg, var(--panel-grad-top), var(--panel-grad-btm));
+    }
+    .brand {
+      width:36px; height:36px; border-radius: 10px;
+      background: linear-gradient(135deg, rgba(var(--primary),.95), rgba(var(--accent),.9));
+      display:grid; place-items:center; font-weight:800; color:#fff;
+      box-shadow: 0 6px 18px var(--brand-shadow);
+    }
+    .title { font-size: 16px; font-weight: 700; }
+    .sub { color: var(--hint); font-size:12px; }
+    .hint-bar { color: var(--hint); font-size: 12px; background: var(--small-bg); padding: 4px 8px; border-radius: 6px; border: 1px solid var(--small-border); }
+
+    .chat {
+      padding: 18px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;
+      scroll-behavior: smooth;
+    }
+    .chat::-webkit-scrollbar { width: 6px; }
+    .chat::-webkit-scrollbar-thumb { background-color: rgba(var(--muted), 0.3); border-radius: 3px; }
+    .chat::-webkit-scrollbar-track { background-color: transparent; }
+
+    .row { display:flex; gap:8px; align-items:flex-end; width:100%; animation: slideInUp .4s ease-out; }
+    @keyframes slideInUp { from { opacity: 0; transform: translateY(10px); } }
+    .row.bot  { justify-content: flex-start; }
+    .row.user { justify-content: flex-end; }
+
+    .bubble {
+      max-width: 78%;
+      padding: 10px 14px;
+      line-height: 1.5; border-radius: 16px; word-wrap: break-word; white-space: pre-wrap;
+      position: relative;
+    }
+    .bubble.user {
+      background: linear-gradient(135deg, var(--bubble-user-grad-a), var(--bubble-user-grad-b));
+      border: 1px solid var(--bubble-user-grad-a);
+      box-shadow: 0 4px 12px var(--shadow-user);
+    }
+    .bubble.bot {
+      background: var(--bubble-bot);
+      border: 1px solid var(--bubble-bot-border);
+      box-shadow: 0 4px 12px var(--shadow-2);
+    }
+
+    .avatar {
+      flex: 0 0 40px; height: 40px; border-radius: 12px; display:grid; place-items:center;
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.08);
+      color:#fff; font-weight:700; font-size:14px; transition: transform .2s ease;
+    }
+    .avatar:hover { transform: scale(1.05); }
+    .avatar.user { background: rgba(16,185,129,.25); border-color: rgba(16,185,129,.25); color:#065f46; }
+    .avatar.bot  { background: rgba(99,102,241,.22); border-color: rgba(99,102,241,.22); }
+    html[data-theme="light"] .avatar { background:#eef2ff; border-color:#e5e7eb; color:#334155; }
+    html[data-theme="light"] .avatar.bot { background:#e0e7ff; border-color:#c7d2fe; color:#4338ca; }
+
+    .time {
+      font-size: 11px; opacity: .7; user-select: none; white-space: nowrap;
+    }
+    .time-left  { order: -1; margin-right: 4px; align-self: flex-end; }
+    .time-right { margin-left: 4px;  align-self: flex-end; }
+
+    .composer {
+      padding: 14px; border-top: 1px solid var(--panel-border);
+      display:grid; gap:10px; background: linear-gradient(0deg, var(--panel-grad-top), var(--panel-grad-btm));
+    }
+    .row2 { display:flex; gap:10px; align-items:center; justify-content:space-between; }
+    textarea {
+      flex:1; resize: none; min-height: 46px; max-height: 160px;
+      padding: 12px 14px; border-radius: 12px; border: 1px solid var(--textarea-border);
+      background: var(--textarea-bg); color: rgb(var(--text)); outline: none;
+      caret-color: rgb(var(--primary)); font-size: 14px; font-family: inherit;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    textarea:focus { border-color: rgba(var(--primary), .5); box-shadow: 0 0 0 3px rgba(var(--primary), .15); }
+
+    .btn {
+      border: 0; padding: 12px 16px; border-radius: 12px; cursor: pointer;
+      font-weight: 700; font-size: 14px; letter-spacing:.2px;
+      background: linear-gradient(135deg, rgba(var(--primary),.95), rgba(var(--accent),.92));
+      color:#fff; box-shadow: 0 10px 26px var(--btn-shadow);
+      transition: transform .1s ease, filter .2s ease, box-shadow .2s ease; user-select:none;
+    }
+    .btn:hover:not([disabled]) { box-shadow: 0 12px 30px var(--btn-shadow); transform: translateY(-1px); }
+    .btn:active:not([disabled]) { transform: translateY(1px) scale(.99); box-shadow: 0 6px 20px var(--btn-shadow); }
+    .btn[disabled] { filter: grayscale(.3) brightness(.8); cursor: not-allowed; }
+
+    .btn-ghost {
+      padding: 8px; width: 36px; height: 36px; border-radius: 10px; background: transparent; color: inherit;
+      border: 1px solid var(--panel-border); cursor:pointer; font-weight:600;
+      display:grid; place-items:center; transition: all .2s;
+    }
+    .btn-ghost:hover { background: rgba(var(--muted), .1); border-color: rgba(var(--muted), .2); }
+    .btn-ghost:active { transform: translateY(1px) scale(0.98); }
+    .btn-ghost svg { width: 20px; height: 20px; }
+
+    .fold { cursor:pointer; color:rgb(var(--primary)); font-size:12px; user-select:none; font-weight: 500; }
+    html[data-theme="light"] .fold { color:#3b82f6; }
+
+    .hidden { display:none !important; }
+
+    .spinner { width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid rgba(var(--muted),.2); border-top-color: currentColor;
+      animation: spin 1s linear infinite; display:inline-block; vertical-align:middle; margin-right:8px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; bottom: -50px; left: 50%; transform: translateX(-50%);
+      padding: 10px 14px; border-radius: 10px; font-size: 13px;
+      background: var(--toast-bg); color:#fff; box-shadow: 0 10px 26px var(--shadow-1);
+      opacity: 0; pointer-events:none; transition: all .3s ease-in-out;
+    }
+    .toast.show { opacity: 1; bottom: 20px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="nav">
+      <div class="brand">Q</div>
+      <div>
+        <div class="title">Qwen Chat</div>
+        <div class="sub">轻量化 · 多模态</div>
+      </div>
+      <div style="margin-left:auto; display:flex; gap:10px; align-items:center;">
+        <div class="hint-bar">回车发送 · Shift+回车换行</div>
+        <button id="themeBtn" class="btn-ghost" title="切换主题"></button>
+      </div>
+    </div>
+
+    <div id="chat" class="chat"></div>
+
+    <div class="composer">
+      <div class="row2">
+        <textarea id="input" placeholder="问点什么吧…" rows="1"></textarea>
+        <button id="sendBtn" class="btn">发送</button>
+      </div>
+      <div class="row2">
+        <div class="tools" style="display:flex; align-items:center; gap:10px;">
+          <span class="fold" onclick="toggleImages()">+ 图片 URL</span>
+          <span id="loading" class="hidden" style="color:var(--hint); font-size:12px;">
+            <span class="spinner"></span> 正在思考…
+          </span>
+        </div>
+        <div class="hint" style="font-size:12px;">接口：<span id="endpoint">/chat/</span></div>
+      </div>
+      <input id="imagesInput" class="small hidden" placeholder="可选：粘贴图片 URL，多个用逗号分隔（https://...）" />
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const CHAT_ENDPOINT = "/chat/";
+    const THEME_KEY = "qwen_theme_pref";
+
+    const chatEl   = document.getElementById("chat");
+    const inputEl  = document.getElementById("input");
+    const sendBtn  = document.getElementById("sendBtn");
+    const loadingEl= document.getElementById("loading");
+    const toastEl  = document.getElementById("toast");
+    const imagesEl = document.getElementById("imagesInput");
+    const themeBtn = document.getElementById("themeBtn");
+    document.getElementById("endpoint").textContent = CHAT_ENDPOINT;
+
+    const themeIcons = {
+      light: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" /></svg>`,
+      dark: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z" /></svg>`
+    };
+
+    function applyTheme(t){
+      document.documentElement.setAttribute("data-theme", t);
+      localStorage.setItem(THEME_KEY, t);
+      themeBtn.innerHTML = themeIcons[t];
+    }
+    (function initTheme(){
+      const saved=localStorage.getItem(THEME_KEY);
+      if(saved){ applyTheme(saved); return; }
+      const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+      applyTheme(prefersLight ? "light" : "dark");
+    })();
+    themeBtn.addEventListener("click", ()=>{
+      const currentTheme = document.documentElement.getAttribute("data-theme") || "dark";
+      applyTheme(currentTheme === "light" ? "dark" : "light");
+    });
+
+    function showToast(msg, ms=2200){ toastEl.textContent=msg; toastEl.classList.add("show"); setTimeout(()=>toastEl.classList.remove("show"), ms); }
+    function toggleImages(){ imagesEl.classList.toggle("hidden"); if(!imagesEl.classList.contains("hidden")) imagesEl.focus(); }
+
+    function timeStr(){
+      return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function addMessage(role, text, images=[]){
+      const row = document.createElement("div");
+      row.className = "row " + role;
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar " + role;
+      avatar.textContent = role === "user" ? "你" : "Q";
+
+      const bubble = document.createElement("div");
+      bubble.className = "bubble " + role;
+
+      const time = document.createElement("div");
+      time.className = "time " + (role === "user" ? "time-left" : "time-right");
+      time.textContent = timeStr();
+
+      images.forEach(url => {
+        const img = new Image(); img.src = url.trim(); img.className="img"; bubble.appendChild(img);
+      });
+      bubble.appendChild(document.createTextNode(text));
+
+      if(role === "user"){
+        row.appendChild(time);
+        row.appendChild(bubble);
+        row.appendChild(avatar);
+      } else {
+        row.appendChild(avatar);
+        row.appendChild(bubble);
+        row.appendChild(time);
+      }
+
+      chatEl.appendChild(row);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function setLoading(v){
+      loadingEl.classList.toggle("hidden", !v);
+      sendBtn.disabled = v;
+      inputEl.disabled = v;
+    }
+
+    function handleSend() {
+      const text = inputEl.value.trim();
+      const images = imagesEl.classList.contains("hidden") ? [] : imagesEl.value.split(",").map(s => s.trim()).filter(Boolean);
+      if(!text && images.length === 0) return;
+
+      addMessage("user", text || "(无文本)", images);
+      inputEl.value = "";
+      imagesEl.value = "";
+      inputEl.style.height="46px";
+      inputEl.focus();
+      send(text || "(无文本)", images);
+    }
+    
+    async function send(text, images){
+      try{
+        setLoading(true);
+        const payload = { text };
+        if(images && images.length) payload.images = images;
+
+        const res = await fetch(CHAT_ENDPOINT, {
+          method:"POST",
+          headers:{ "Content-Type":"application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        if(!res.ok){
+          const t = await res.text();
+          addMessage("bot", `请求失败 [${res.status}]：${t.slice(0,200)}…`);
+          showToast("接口返回错误：" + res.status);
+          return;
+        }
+
+        const data = await res.json();
+        addMessage("bot", data.result || "(空响应)");
+      } catch(err) {
+        addMessage("bot", "网络错误："+err.message);
+        showToast("网络错误，请检查后端或 CORS");
+      } finally {
+        setLoading(false);
+        inputEl.focus();
+      }
+    }
+
+    inputEl.addEventListener("input", ()=>{
+      inputEl.style.height="auto";
+      inputEl.style.height = Math.min(inputEl.scrollHeight, 160) + "px";
+    });
+    inputEl.addEventListener("keydown", (e)=>{
+      if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); handleSend(); }
+    });
+    sendBtn.addEventListener("click", handleSend);
+
+    addMessage("bot", "你好！我是 Qwen2.5-VL-3B-Instruct。请问您有什么需要帮助的吗？");
+  </script>
+</body>
+</html>
